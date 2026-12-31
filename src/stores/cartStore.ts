@@ -1,34 +1,16 @@
-import {ref, computed, watch } from 'vue'
+import { computed } from 'vue'
 import { defineStore } from 'pinia'
 import type { Product } from '@/types/product'
+import { useLocalStorage } from '@/composables/useLocalStorage'
 
 export interface CartItem {
   product: Product
   quantity: number
 }
 
-const STORAGE_KEY = 'techstore-cart'
-
-const loadCartFromStorage = (): CartItem[] => {
-  try {
-    const saved = localStorage.getItem(STORAGE_KEY)
-    return saved ? JSON.parse(saved) : []
-  } catch (error) {
-    console.error('Ошибка чтения корзины из localStorage:', error)
-    return []
-  }
-}
-
-export const useCartStore = defineStore('cart', ()=> {
-  const items = ref<CartItem[]>(loadCartFromStorage())
-
-   watch(
-    items,
-    (newItems) => {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(newItems))
-    },
-    { deep: true },
-  )
+export const useCartStore = defineStore('cart', () => {
+  // Вся работа с localStorage теперь спрятана внутри composable
+  const items = useLocalStorage<CartItem[]>('techstore-cart', [])
 
   const totalCount = computed(() => {
     return items.value.reduce((sum, item) => sum + item.quantity, 0)
@@ -44,13 +26,12 @@ export const useCartStore = defineStore('cart', ()=> {
     if (existingItem) {
       existingItem.quantity++
     } else {
-      items.value.push({product, quantity: 1})
+      items.value.push({ product, quantity: 1 })
     }
   }
 
   const updateQuantity = (productId: Product['id'], delta: number) => {
     const item = items.value.find((i) => i.product.id === productId)
-
     if (!item) return
 
     item.quantity += delta
@@ -67,7 +48,7 @@ export const useCartStore = defineStore('cart', ()=> {
     items.value = []
   }
 
-   return {
+  return {
     items,
     totalCount,
     totalPrice,
@@ -76,4 +57,4 @@ export const useCartStore = defineStore('cart', ()=> {
     removeFromCart,
     clearCart,
   }
-}) 
+})

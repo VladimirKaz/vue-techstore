@@ -13,12 +13,12 @@ interface ApiProduct {
 }
 
 const mapApiProduct = (item: ApiProduct): Product => ({
-  id: item.id,
+  id: Number(item.id),
   title: item.title,
   price: Math.round(item.price * 90),
   category: CATEGORY_TRANSLATIONS[item.category] || item.category,
   image: item.thumbnail,
-  description: item.description,
+  description: item.description ?? 'Описание отсутствует',
 })
 
 export const fetchProducts = async (): Promise<Product[]> => {
