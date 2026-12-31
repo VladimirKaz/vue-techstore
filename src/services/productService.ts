@@ -6,9 +6,9 @@ const API_URL = `${BASE_DOMAIN}/products`
 const mapApiProduct = (item: any): Product => ({
   id: item.id,
   title: item.title,
-  price: Math.round( item.price * 90 ),
-  image: item.image,
-  category: item.category,
+  price: Math.round(item.price * 90),
+  category: CATEGORY_TRANSLATIONS[item.category] || item.category,
+  image: item.thumbnail,
   description: item.description,
 })
 
@@ -32,4 +32,12 @@ export const fetchProductById = async (id: number): Promise<Product> => {
 
   const data = await response.json()
   return mapApiProduct(data)
+}
+
+// Traslation on Russian
+const CATEGORY_TRANSLATIONS: Record<string, string> = {
+  beauty: 'Красота',
+  fragrances: 'Парфюмерия',
+  furniture: 'Мебель',
+  groceries: 'Продукты',
 }
