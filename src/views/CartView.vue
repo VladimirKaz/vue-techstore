@@ -1,10 +1,15 @@
 <script setup lang="ts">
+import { ref } from 'vue'
 import { useCartStore } from '@/stores/cartStore'
 
 const cartStore = useCartStore()
 
+const isOrderSuccess = ref(false)
+const lastOrderTotal = ref(0)
+
 const handleCheckout = () => {
-  alert(`Заказ на сумму ${cartStore.totalPrice.toLocaleString('ru-RU')} ₽ успешно оформлен!`)
+  lastOrderTotal.value = cartStore.totalPrice
+  isOrderSuccess.value = true
   cartStore.clearCart()
 }
 </script>
@@ -73,7 +78,28 @@ const handleCheckout = () => {
           <span>Итого к оплате:</span>
           <strong>{{ cartStore.totalPrice.toLocaleString('ru-RU') }} ₽</strong>
         </div>
+
+        <div class="cart-summary__actions">
+          <button type="button" class="clear-btn" @click="cartStore.clearCart">
+            Очистить корзину
+          </button>
+          <button type="button" class="checkout-btn" @click="handleCheckout">
+            Оформить заказ
+          </button>
+        </div>
       </div>
+    </div>
+
+    <!-- 1. Красивое состояние успешного заказа -->
+    <div v-if="isOrderSuccess" class="order-success">
+      <div class="order-success__icon">✓</div>
+      <h2 class="order-success__title">Заказ успешно оформлен!</h2>
+      <p class="order-success__text">
+        Сумма вашего заказа составила
+        <strong>{{ lastOrderTotal.toLocaleString('ru-RU') }} ₽</strong>.
+        Спасибо за покупку!
+      </p>
+      <RouterLink to="/" class="cart-empty__link">Вернуться за покупками</RouterLink>
     </div>
 
   </main>
@@ -241,5 +267,38 @@ const handleCheckout = () => {
   border-radius: 8px;
   font-weight: 600;
   cursor: pointer;
+}
+
+.order-success {
+  text-align: center;
+  padding: 56px 20px;
+  background-color: #f0fdf4;
+  border: 1px solid #bbf7d0;
+  border-radius: 12px;
+  color: #166534;
+}
+
+.order-success__icon {
+  width: 56px;
+  height: 56px;
+  margin: 0 auto 16px;
+  background-color: #42b883;
+  color: #ffffff;
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 56px;
+  border-radius: 50%;
+}
+
+.order-success__title {
+  font-size: 24px;
+  margin: 0 0 12px;
+  color: #0f172a;
+}
+
+.order-success__text {
+  font-size: 16px;
+  color: #475569;
+  margin-bottom: 24px;
 }
 </style>

@@ -3,7 +3,16 @@ import type { Product } from '@/types/product'
 const BASE_DOMAIN = 'https://dummyjson.com'
 const API_URL = `${BASE_DOMAIN}/products`
 
-const mapApiProduct = (item: any): Product => ({
+interface ApiProduct {
+  id: number
+  title: string
+  price: number
+  category: string
+  thumbnail: string
+  description?: string
+}
+
+const mapApiProduct = (item: ApiProduct): Product => ({
   id: item.id,
   title: item.title,
   price: Math.round(item.price * 90),
