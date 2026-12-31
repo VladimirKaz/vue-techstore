@@ -1,5 +1,6 @@
 <script setup lang="ts">
   import type { Product } from '@/types/product';
+import { RouterLink } from 'vue-router';
 
   defineProps<{ 
     product: Product 
@@ -12,7 +13,9 @@
 
 <template>
   <arcticle class="product-card">
-    <img :src="product.image" :alt="product.title" class="product-card__image" >
+    <RouterLink :to="`/product/${product.id}`" class="product-card__link">
+      <img :src="product.image" :alt="product.title" class="product-card__image" >
+    </RouterLink>
 
     <div class="product-card__body">
       <span class="product-card__category">{{ product.category }}</span>
@@ -25,6 +28,7 @@
 
         <button 
           class="product-card__button"
+          type="button"
           @click="emit('addToCart', product)"
         >
           В корзину
@@ -89,6 +93,20 @@
   font-size: 18px;
   font-weight: 700;
   color: #0f172a;
+}
+
+.product-card__link {
+  display: block;
+}
+
+.product-card__title-link {
+  text-decoration: none;
+  color: inherit;
+  flex-grow: 1;
+}
+
+.product-card__title-link:hover .product-card__title {
+  color: #42b883;
 }
 
 .product-card__button {
