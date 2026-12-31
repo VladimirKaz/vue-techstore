@@ -1,48 +1,76 @@
-# my-vue-starter
+# TechStore — Учебный интернет-магазин на Vue 3
 
-This template should help get you started developing with Vue 3 in Vite.
+Интерактивный каталог товаров с поиском, фильтрацией по категориям и полноценной корзиной с сохранением в `localStorage`.
 
-## Recommended IDE Setup
+## Стек технологий
+* **Vue 3** (`<script setup>` + Composition API)
+* **TypeScript** (строгая типизация данных, пропсов и событий)
+* **Pinia** (глобальное управление состоянием корзины)
+* **Vue Router** (навигация между страницами без перезагрузки)
+* **Vite** (сборщик проекта)
 
-[VS Code](https://code.visualstudio.com/) + [Vue (Official)](https://marketplace.visualstudio.com/items?itemName=Vue.volar) (and disable Vetur).
+---
 
-## Recommended Browser Setup
+## Архитектура проекта (`src/`)
 
-- Chromium-based browsers (Chrome, Edge, Brave, etc.):
-  - [Vue.js devtools](https://chromewebstore.google.com/detail/vuejs-devtools/nhdogjmejiglipccpnnnanhbledajbpd)
-  - [Turn on Custom Object Formatter in Chrome DevTools](http://bit.ly/object-formatters)
-- Firefox:
-  - [Vue.js devtools](https://addons.mozilla.org/en-US/firefox/addon/vue-js-devtools/)
-  - [Turn on Custom Object Formatter in Firefox DevTools](https://fxdx.dev/firefox-devtools-custom-object-formatters/)
+```text
+src/
+├── assets/          # Глобальные стили и сброс отступов
+├── components/      # Переиспользуемые компоненты (ProductCard.vue)
+├── data/            # Тестовый массив товаров (products.ts)
+├── router/          # Настройка маршрутов (/ и /cart)
+├── stores/          # Глобальные хранилища Pinia (cartStore.ts)
+├── types/           # TypeScript интерфейсы (product.ts)
+├── views/           # Страницы приложения (HomeView.vue, CartView.vue)
+├── App.vue          # Корневая оболочка (общая шапка + <RouterView />)
+└── main.ts          # Точка входа (подключение Vue, Pinia и Router)
+```
 
-## Type Support for `.vue` Imports in TS
+---
 
-TypeScript cannot handle type information for `.vue` imports by default, so we replace the `tsc` CLI with `vue-tsc` for type checking. In editors, we need [Volar](https://marketplace.visualstudio.com/items?itemName=Vue.volar) to make the TypeScript language service aware of `.vue` types.
+## Как всё работает «под капотом» (шпаргалка)
 
-## Customize configuration
+### 1. Путь данных в приложении
+1. **Типы и данные (`types/product.ts` и `data/products.ts`):** интерфейс `Product` задаёт строгую структуру товара (`id`, `title`, `price`, `category`, `image`), защищая от опечаток на этапе разработки.
+2. **Страница каталога (`views/HomeView.vue`):** хранит состояние поиска (`searchQuery`) и выбранной категории (`selectedCategory`), через `computed` фильтрует исходный массив товаров и передаёт каждый товар в карточку.
+3. **Карточка товара (`components/ProductCard.vue`):** «глупый» компонент. Получает данные сверху через `defineProps` и сообщает родителю о клике на кнопку «В корзину» снизу вверх через `defineEmits`.
+4. **Глобальная корзина (`stores/cartStore.ts`):** принимает товар от каталога и хранит список покупок в Pinia, чтобы данные не терялись при переходе между страницами.
+5. **Оболочка (`App.vue` + `router/index.ts`):** шапка сайта всегда остаётся на экране и читает общее количество товаров из Pinia, а тег `<RouterView />` подменяет содержимое страницы при переключении между `/` и `/cart`.
 
-See [Vite Configuration Reference](https://vite.dev/config/).
+---
 
-## Project Setup
+### 2. Ключевые инструменты Vue 3 в проекте
 
-```sh
+| Инструмент | Где используется | Зачем нужен |
+| :--- | :--- | :--- |
+| **`ref()`** | Строка поиска, выбранная категория, массив `items` в корзине. | Создаёт реактивную переменную. При изменении её значения Vue сам обновляет нужный участок HTML. |
+| **`computed()`** | Фильтрация списка товаров (`filteredProducts`), подсчёт суммы (`totalPrice`) и количества (`totalCount`). | Автоматически пересчитывает результат при изменении исходных данных и кэширует его. |
+| **`v-model`** | Поле ввода поиска в `HomeView.vue`. | Двустороннее связывание инпута и переменной: ввод текста меняет переменную, а сброс переменной очищает инпут. |
+| **`props` и `emit`** | Передача товара в `ProductCard.vue` и событие клика по кнопке. | Главный принцип Vue: **данные спускаются вниз (props), события поднимаются вверх (emit)**. |
+| **Pinia (`defineStore`)** | Файл `src/stores/cartStore.ts`. | Единый источник правды для данных, к которым нужен доступ из разных компонентов одновременно. |
+| **`watch(..., { deep: true })`** | Автосохранение корзины в `localStorage`. | Наблюдатель следит за любыми изменениями внутри массива товаров (включая изменение `quantity`) и записывает свежую копию в память браузера. |
+
+---
+
+### 3. Как работает сохранение корзины (`localStorage`)
+* **`JSON.stringify(items)`** — превращает массив объектов корзины в обычную строку для записи в браузер (`localStorage.setItem`).
+* **`JSON.parse(saved)`** — при загрузке или обновлении страницы (`F5`) читает строку (`localStorage.getItem`) и собирает обратно живой массив для Vue (обёрнуто в `try...catch` для защиты от битых данных).
+
+### 4. Важные мелочи при работе с массивами в JS
+* **Поиск нужного элемента (`.find`):** используем строгое равенство **`===`** (`i.product.id === productId`), чтобы найти именно тот товар, на который нажали.
+* **Удаление элемента (`.filter`):** используем неравенство **`!==`** (`item.product.id !== productId`), чтобы оставить в массиве все товары, кроме удаляемого.
+
+---
+
+## Запуск проекта локально
+
+```bash
+# Установка зависимостей
 npm install
-```
 
-### Compile and Hot-Reload for Development
-
-```sh
+# Запуск сервера для разработки
 npm run dev
-```
 
-### Type-Check, Compile and Minify for Production
-
-```sh
+# Проверка типов и сборка для продакшена
 npm run build
-```
-
-### Lint with [ESLint](https://eslint.org/)
-
-```sh
-npm run lint
 ```
